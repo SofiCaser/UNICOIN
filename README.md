@@ -1,102 +1,75 @@
-# UniCoin - Validacion de apuntes
+# UniCoin — Secure Software Engineering
 
-Demo de la iteracion UC-02: subida de apuntes, validacion por profesor,
-notificaciones, asignacion de UniCoins y credenciales de token.
+Academic team project developed at the University of Málaga. UniCoin demonstrates a workflow for uploading study notes, teacher validation, notifications and the issuance of token credentials.
 
-## Ejecutar pruebas
+This fork is maintained as part of Sofia Casermeiro's technical portfolio. It is an educational prototype, not a production-ready financial or authentication system.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Web interface] --> B[Flask application]
+    B --> C[Credential management]
+    B --> D[Upload and validation]
+    D --> E[Token issuance and notifications]
+    C --> F[(SQLite)]
+    D --> F
+    E --> F
+```
+
+## Security engineering
+
+| Control | Implementation |
+| --- | --- |
+| Password protection | PBKDF2-HMAC-SHA256, 210,000 iterations and random 16-byte salts |
+| Hash verification | Constant-time comparison using hmac.compare_digest |
+| Teacher sessions | Cryptographically generated tokens with a 900-second default lifetime |
+| Database access | Parameterised SQL queries |
+| Secure design | Strategy Factory, Secure Proxy and Design by Contract |
+| Static analysis | Bandit and optional SonarQube integration |
+
+See [credential management](src/credenciales.py), [database access](src/database.py), and [contracts](src/contratos.py).
+
+## Individual contribution
+
+My academic work focused on credential management, session-token handling, security test-driven development (STDD), secure design patterns and static analysis. The wider application was developed collaboratively; this portfolio does not claim sole authorship.
+
+## Run locally
+
+Use an isolated development environment and synthetic data only.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python app.py
+```
+
+The application uses SQLite and demo users. Do not expose the demo server to the public internet.
+
+## Security testing
 
 ```bash
 python -m unittest -v tests.test_iteracion
-```
-
-## Ejecutar comprobaciones SAST y contratos
-
-```bash
 python scripts/check_quality.py
 ```
 
-El script valida `sonar-project.properties`, ejecuta la bateria de tests,
-analiza `app.py` y `src/` con Bandit, y lanza `sonar-scanner` si esta
-instalado. Para obligar a que falle cuando no exista el scanner local:
+To require a locally installed SonarQube scanner:
 
 ```bash
 python scripts/check_quality.py --require-sonar
 ```
 
-Las reglas de negocio principales usan decoradores de Design by Contract en
-`src/contratos.py`: `@require`, `@ensure` e `@invariant`.
+The original project documentation reports 43 passing tests and no Bandit findings in its last local run. These are historical results, not a fresh independent test or a guarantee of security. Regression tests include SQL injection attempts against authentication and filtering, and handling of untrusted titles as literal data.
 
-### Medidas de seguridad comprobadas por SAST
+## Limitations and next steps
 
-Bandit queda integrado como analisis SAST local de Python en
-`scripts/check_quality.py`. Se ejecuta antes de SonarQube con:
+- Review demo credentials and authentication/authorization boundaries before any deployment.
+- Keep generated databases, uploaded documents and Python bytecode out of version control; review existing history for sensitive data.
+- Reassess password hashing parameters against current guidance and consider migration support.
+- Review storage and revocation of session tokens, audit-log integrity across restarts, and upload handling.
+- Add reproducible CI security checks and dynamic application security testing.
 
-```bash
-python -m bandit -r app.py src -x tests,uploads,__pycache__
-```
+## Academic context
 
-Alcance revisado:
-
-- `app.py`: rutas Flask, login, sesiones, subida de archivos, descarga de
-  apuntes y activacion del modo debug.
-- `src/credenciales.py`: hash PBKDF2-HMAC-SHA256, sales aleatorias,
-  generacion de tokens con `secrets`, sesiones de profesor y auditoria.
-- `src/database.py`: consultas parametrizadas, limpieza de tablas permitidas y
-  separacion de usuarios, monederos, apuntes, sesiones y auditoria.
-- `src/subida.py`, `src/validacion.py` y `src/tokens.py`: validacion de
-  formatos, autorizacion por rol/asignatura y emision de credenciales de token.
-
-Resultado de la ultima comprobacion local:
-
-- `43 tests OK`.
-- `Bandit: No issues identified`.
-- `0` lineas omitidas con `# nosec`.
-- `0` issues Low, Medium o High.
-
-Falsos positivos revisados:
-
-- Bandit B105 interpreto el texto `token_credentials` como posible secreto
-  hardcodeado. Es un nombre de tabla SQLite, no una credencial. Se dejo como
-  rama explicita en `src/database.py` para evitar SQL dinamico y no ocultar la
-  regla con `# nosec`.
-- Bandit B105 interpreto el campo `credencial_token` como posible secreto
-  hardcodeado. Es una clave del JSON de notificaciones, no un valor secreto
-  fijo. Se centralizo el nombre del campo en `src/notificaciones.py` y la
-  credencial real se genera en ejecucion.
-
-Tambien se corrigio un hallazgo real de configuracion: la app ya no arranca con
-`debug=True` fijo; solo se activa si `UNICOIN_DEBUG=1`.
-
-Prueba manual de SQL injection cubierta por tests:
-
-- Payloads como `alice@uma.es' OR '1'='1` no saltan el login ni la sesion de
-  profesor.
-- El rol `estudiante' OR '1'='1` se rechaza por no pertenecer a los roles
-  permitidos.
-- El filtro `/api/apuntes?email=...` no devuelve otros apuntes con payload SQLi.
-- Un titulo como `x'); DROP TABLE users;--` se guarda como texto literal y la
-  tabla `users` permanece intacta.
-
-## Ejecutar la app
-
-Ahora no hace falta configurar nada antes de arrancar:
-
-```bash
-python app.py
-```
-
-La primera ejecucion crea `unicoin.db` con usuarios demo. En la pestaña
-`Alumnos matriculados`, cada profesor ve solo los estudiantes de sus
-asignaturas. La app almacena apuntes, sesiones de profesor, notificaciones,
-monederos, credenciales de token y auditoria en SQLite.
-
-La clave real no se usa en claro para autenticar: el gestor guarda hashes
-PBKDF2-HMAC-SHA256 con sal aleatoria, siguiendo el flujo de la practica 5/6.
-
-Si se quiere fijar manualmente el profesor inicial:
-
-```bash
-export UNICOIN_PROF_EMAIL="prof@uma.es"
-export UNICOIN_PROF_PASSWORD="<elige-una-clave-robusta>"
-python app.py
-```
+University of Málaga — Cybersecurity and Artificial Intelligence, Secure Software coursework. Original team contributions and Git history are retained. The [academic documentation](docs/) provides further context.
