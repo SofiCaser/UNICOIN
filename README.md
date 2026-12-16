@@ -1,5 +1,7 @@
 # UniCoin — Secure Software Engineering
 
+[![Security checks](https://github.com/SofiCaser/UNICOIN/actions/workflows/security.yml/badge.svg)](https://github.com/SofiCaser/UNICOIN/actions/workflows/security.yml)
+
 Academic team project developed at the University of Málaga. UniCoin demonstrates a workflow for uploading study notes, teacher validation, notifications and the issuance of token credentials.
 
 This fork is maintained as part of Sofia Casermeiro's technical portfolio. It is an educational prototype, not a production-ready financial or authentication system.
